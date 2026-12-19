@@ -1,1 +1,60 @@
 
+name: PROJECT HORIZON iOS Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "PROJECT_HORIZON_V1_3_NPC_SYSTEM.zip"
+      - ".github/workflows/ios-build.yml"
+
+jobs:
+  build:
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Extract source
+        run: |
+          mkdir -p build-source
+          unzip PROJECT_HORIZON_V1_3_NPC_SYSTEM.zip -d build-source
+
+      - name: Generate Xcode project
+        run: |
+          PROJECT_YML=$(find build-source -name project.yml -print -quit)
+          test -n "$PROJECT_YML"
+          cd "$(dirname "$PROJECT_YML")"
+          xcodegen generate
+
+      - name: Build iOS Simulator
+        run: |
+          PROJECT=$(find build-source -name "*.xcodeproj" -print -quit)
+          test -n "$PROJECT"
+
+          SCHEME=$(xcodebuild -list -json -project "$PROJECT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["project"]["schemes"][0])')
+
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -sdk iphonesimulator \
+            -configuration Debug \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload build artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PROJECT-HORIZON-Build
+          path: build/DerivedData/Build/Products/Debug-iphonesimulator/
+          if-no-files-found: warn
+
