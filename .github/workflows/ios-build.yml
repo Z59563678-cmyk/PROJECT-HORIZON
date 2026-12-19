@@ -27,7 +27,7 @@ jobs:
           unzip PROJECT_HORIZON_V1_3_NPC_SYSTEM.zip -d build-source
 
       - name: Generate Xcode project
-        run: |
+                run: |
           PROJECT_YML=$(find build-source -name project.yml -print -quit)
           test -n "$PROJECT_YML"
           cd "$(dirname "$PROJECT_YML")"
@@ -35,12 +35,10 @@ jobs:
 
       - name: Build iOS Simulator
         run: |
+          set -o pipefail
           PROJECT=$(find build-source -name "*.xcodeproj" -print -quit)
           test -n "$PROJECT"
-
           SCHEME=$(xcodebuild -list -json -project "$PROJECT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["project"]["schemes"][0])')
-
-                    set -o pipefail
           xcodebuild \
             -project "$PROJECT" \
             -scheme "$SCHEME" \
@@ -50,8 +48,8 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             build 2>&1 | tee build.log
-            build
-                - name: Upload build log
+
+      - name: Upload build log
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -66,4 +64,3 @@ jobs:
           name: PROJECT-HORIZON-Build
           path: build/DerivedData/Build/Products/Debug-iphonesimulator/
           if-no-files-found: warn
-
