@@ -27,7 +27,7 @@ jobs:
           unzip PROJECT_HORIZON_V1_3_NPC_SYSTEM.zip -d build-source
 
       - name: Generate Xcode project
-                run: |
+        run: |
           PROJECT_YML=$(find build-source -name project.yml -print -quit)
           test -n "$PROJECT_YML"
           cd "$(dirname "$PROJECT_YML")"
